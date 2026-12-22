@@ -80,33 +80,82 @@ function percentileRows(p){
    (v==null?'':`<meter aria-label="${statNames[k]}" max="100" value="${v}"></meter>`)
  }).join('')
 }
+
 const views={
- attack:[['goals','G/90'],['assists','A/90'],['points','G+A']],
- passing:[['cmp','Cmp'],['pct','Acc%'],['prog','PrgP']],
- defense:[['actions','Act'],['int','Int'],['clr','Clr']],
- keeping:[['saves','Sv'],['savePct','Sv%'],['cs','CS']]
+ attack:{label:'Attack',keys:['goals','assists','shots','target','xg','xag','carry'],columns:['goals90','assists90','points']},
+ passing:{label:'Passing',keys:['cmp','att','pct','prog','third','box','key'],columns:['cmp','pct','prog']},
+ defense:{label:'Defense',keys:['actions','tkl','won','int','blocks','clr','rec','air','airPct'],columns:['actions','int','clr']},
+ keeping:{label:'Goalkeeping',keys:['saves','savePct','faced','ga','cs','csPct'],columns:['saves','savePct','cs']}
 }
+const shortStat={cmp:'Cmp',att:'Att',pct:'Acc%',key:'KP',third:'1/3',box:'PPA',prog:'PrgP',
+ shots:'Sh',target:'SoT',goals:'G',assists:'A',xg:'xG',xag:'xAG',carry:'PrgC',tkl:'Tkl',won:'Won',
+ int:'Int',blocks:'Blk',clr:'Clr',rec:'Rec',air:'Air',airPct:'Air%',actions:'Act',ga:'GA',faced:'SoTA',
+ saves:'Sv',savePct:'Sv%',cs:'CS',csPct:'CS%'}
+let sortMetrics,shownColumns
 function setColumns(view){
  $('view').value=view
- const cols=views[view]
- $('headings').innerHTML='<span>Player</span><span>Pos</span><span>Min</span>'+cols.map(([k,l])=>
-  `<span title="${statNames[k]||scoreLabel}">${k==='points'?scoreLabel==='FPL points'?'Pts':'G+A':l}</span>`).join('')
- $('sort').innerHTML=[...cols.map(([k])=>k==='points'?scoreLabel:statNames[k]+(view==='attack'?' / 90':'')),'Minutes']
-  .map(name=>'<option>'+name+'</option>').join('')
- $('sort').selectedIndex=view==='attack'?2:0
- $('viewNote').textContent={attack:'',passing:'Season totals · Completed passes / Accuracy / Progressive passes',
- defense:'Season totals · Defensive actions / Interceptions / Clearances',keeping:'Season totals · Saves / Save rate / Clean sheets'}[view]
+ const fantasy=$('view').hidden
+ sortMetrics={
+  points:{name:scoreLabel,short:fantasy?'Pts':'G+A',read:p=>p.points},
+  minutes:{name:'Minutes',short:'Min',read:p=>p.min}
+ }
+ function option(id){return `<option value="${id}">${sortMetrics[id].name}</option>`}
+ let html=option('points')+option('minutes')
+ if(fantasy){
+  for(const [i,label] of labels.entries()){
+   const id=['goals','assists','creativity','threat','influence','bonus'][i]
+   for(const rate of [false,true]){
+    const code=id+(rate?'90':'')
+    sortMetrics[code]={name:label+(rate?' / 90':''),short:(shortStat[id]||label.slice(0,3))+(rate?'/90':''),rate,
+     read:p=>rate?p.rates[i]:Number(players[p.id][metrics[i]])}
+    html+=option(code)
+   }
+  }
+  sortMetrics.cs={name:'Clean sheets',short:'CS',read:p=>+players[p.id].clean_sheets}
+  html+=option('cs')
+ }else{
+  for(const [group,{label,keys}] of Object.entries(views)){
+   html+='<optgroup label="'+label+'">'
+   for(const k of keys){
+    const pct=percentages.has(k)
+    for(const rate of pct?[false]:[false,true]){
+     const code=k+(rate?'90':'')
+     sortMetrics[code]={name:statNames[k]+(pct?' (%)':rate?' / 90':''),
+      short:shortStat[k]+(rate?'/90':''),rate,pct,group,ascending:k==='ga',
+      read:p=>statValue(p,k,!rate)}
+     html+=option(code)
+    }
+   }
+   html+='</optgroup>'
+  }
+ }
+ $('sort').innerHTML=html
+ $('sort').value=view==='attack'?'points':views[view].columns[0]
+ updateColumns()
 }
-function directoryValue(p,i){
- if(i===3)return p.min
- if($('view').value==='attack')return i===2?p.points:p.rates[i]
- return statValue(p,views[$('view').value][i][0],true)
+function updateColumns(){
+ const id=$('sort').value,metric=sortMetrics[id]
+ if(metric.group)$('view').value=metric.group
+ else if(id==='points')$('view').value='attack'
+ const base=views[$('view').value].columns
+ shownColumns=base.includes(id)||id==='minutes'?base:[...base.slice(0,2),id]
+ const heading=key=>{
+  const m=sortMetrics[key]
+  return `<span title="${m.name}" class="${key===id?'ordered':''}">${m.short}</span>`
+ }
+ $('headings').innerHTML='<span>Player</span><span>Pos</span>'+heading('minutes')+shownColumns.map(heading).join('')
+ $('viewNote').textContent=metric.name+' · '+(metric.ascending?'Lowest first':'Highest first')
+}
+function compareDirectory(a,b){
+ const metric=sortMetrics[$('sort').value]
+ const x=metric.read(a),y=metric.read(b)
+ if(x==null||y==null)return Number(x==null)-Number(y==null)
+ return metric.ascending?x-y:y-x
 }
 function cells(p){
- return views[$('view').value].map(([k],i)=>{
-  const tag=i===2?'strong':'span'
-  const value=$('view').value==='attack'?(i===2?p.points:p.rates[i].toFixed(2)):statText(p,k,true)
-  return '<'+tag+'>'+value+'</'+tag+'>'
+ return shownColumns.map(id=>{
+  const m=sortMetrics[id],n=m.read(p)
+  const text=n==null?'—':m.pct?n.toFixed(1)+'%':m.rate?n.toFixed(2):String(n)
+  return `<span class="${$('sort').value===id?'ordered':''}" title="${m.name}">${text}</span>`
  }).join('')
 }
-

@@ -186,3 +186,15 @@ summary{font-weight:bold;cursor:pointer}
  #summary{grid-template-columns:repeat(2,1fr)}
  .sort select{max-width:112px}
 }
+.row .ordered{color:#006247;font-weight:700}
+#sort{max-width:min(250px,58vw)}
+.sort label{display:flex;align-items:center;gap:4px}
+.row{grid-template-columns:minmax(0,1fr) 40px 44px 52px 54px 55px}
+@media(max-width:480px){
+ .row{grid-template-columns:minmax(0,1fr) 33px 42px 47px 49px}
+ .row:has(>:nth-child(3).ordered)>:nth-child(3){display:block}
+ .row:has(>:nth-child(3).ordered)>:nth-child(4){display:none}
+ .head{font-size:9px}
+ .sort label{width:100%;justify-content:space-between}
+ #sort{max-width:78%}
+}

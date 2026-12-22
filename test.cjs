@@ -54,6 +54,23 @@ for(const key of Object.keys(archive)){
  }
  nodes.compare.value=''
  report(pool[0])
+ for(const k of Object.keys(statNames)){
+  assert(sortMetrics[k])
+  assert.equal(!!sortMetrics[k+'90'],!percentages.has(k))
+ }
+ for(const [id,m] of Object.entries(sortMetrics)){
+  nodes.sort.value=id
+  updateColumns()
+  assert(id==='minutes'||shownColumns.includes(id))
+  const sorted=pool.slice().sort(compareDirectory)
+  for(let i=1;i<sorted.length;i++){
+   const prev=m.read(sorted[i-1]),next=m.read(sorted[i])
+   if(next==null)continue
+   assert(Number.isFinite(prev)&&Number.isFinite(next))
+   assert(id==='ga'||id==='ga90'?prev<=next:prev>=next)
+  }
+ }
+ setColumns('attack')
  assert(pool.every(p=>roleNames[p.role]))
  assert(pool.length>250 && !stars.size)
  assert(pool.every(p=>p.rank.every(Number.isFinite)))
@@ -89,6 +106,7 @@ assert(nodes.discover.hidden)
 }
 `,{assert,document,saves:localStorage,nodes})
 console.log('ScoutIQ checks passed')
+
 
 
 

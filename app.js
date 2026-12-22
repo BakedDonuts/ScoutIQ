@@ -1,4 +1,5 @@
-﻿let pool,players,labels,context,storageKey,scoreLabel,stars
+﻿let explicitSort=false
+let pool,players,labels,context,storageKey,scoreLabel,stars
 function loadSeason(){
  const league=$('league').value
  const fpl=league==='FPL'
@@ -46,8 +47,8 @@ let current, only=false
 
 const clean=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 function render(){
- const key=p=>directoryValue(p,$('sort').selectedIndex)??-1
- const rows=pool.filter(p=>(!only||stars.has(p.id))&&(!$('role').value||p.pos===$('role').value||p.role===$('role').value)&&clean([p.name,players[p.id].club,players[p.id].nation].join(" ")).includes(clean($('query').value.trim()))).sort((a,b)=>key(b)-key(a))
+
+ const rows=pool.filter(p=>(!only||stars.has(p.id))&&(!$('role').value||p.pos===$('role').value||p.role===$('role').value)&&clean([p.name,players[p.id].club,players[p.id].nation].join(" ")).includes(clean($('query').value.trim()))).sort(compareDirectory)
  $('count').textContent=rows.length+' PLAYERS'
  $('total').textContent=stars.size
  $('saved').classList.toggle('active',only)
@@ -56,7 +57,7 @@ function render(){
   const initials=players[p.id].first_name.charAt(0)+players[p.id].second_name.charAt(0)
   return `<button class="row ${p===current?'active':''}" data-id="${p.id}">
    <b><i aria-hidden="true">${initials}</i><span>${p.name}${stars.has(p.id)?' ★':''}<sub>${players[p.id].club||""}</sub></span></b>
-   <em title="${roleNames[p.role]}" class="${p.pos}">${p.role}</em><span>${p.min}</span>
+   <em title="${roleNames[p.role]}" class="${p.pos}">${p.role}</em><span class="${$('sort').value==='minutes'?'ordered':''}">${p.min}</span>
    ${cells(p)}</button>`
  }).join('')||'<p style="padding:16px">No players found. Change filters or save players to your shortlist.</p>'
 }
@@ -122,6 +123,7 @@ $('list').onclick=e=>{
  if(matchMedia('(max-width:850px)').matches) $('report').scrollIntoView()
 }
 function setView(saved){
+ explicitSort=false
  only=saved
  $('query').value=$('role').value=''
  setColumns('attack')
@@ -131,15 +133,16 @@ function setView(saved){
 $('all').onclick=()=>setView(false)
 $('saved').onclick=()=>setView(true)
 $('compare').onchange=draw
-$('view').onchange=()=>{setColumns($('view').value);render()}
+$('view').onchange=()=>{explicitSort=false;setColumns($('view').value);$('list').scrollTop=0;render()}
 $('role').onchange=()=>{
  const code=$('role').value
  const group=primaryGroup[code]||code
- setColumns($('view').hidden?'attack':({DEF:'defense',MID:'passing',GK:'keeping'}[group]||'attack'))
+ if(!explicitSort)setColumns($('view').hidden?'attack':({DEF:'defense',MID:'passing',GK:'keeping'}[group]||'attack'))
  $('list').scrollTop=0
  render()
 }
-for(const id of ['query','sort']) $(id).oninput=()=>{$('list').scrollTop=0;render()}
+$('sort').onchange=()=>{explicitSort=true;updateColumns();$('list').scrollTop=0;render()}
+$('query').oninput=()=>{$('list').scrollTop=0;render()}
 $('league').onchange=$('year').onchange=loadSeason
 loadSeason()
 
@@ -180,6 +183,8 @@ $('suggestions').onclick=e=>{
  report(pool[player.id])
  $('open').click()
 }
+
+
 
 
 
