@@ -1,0 +1,1 @@
+{"name":"scoutiq","private":true,"scripts":{"start":"node server.cjs","test":"node test.cjs && node squad-test.cjs && node evaluate.cjs && node api-test.cjs","build":"node build-demo.cjs"},"dependencies":{"@electric-sql/pglite":"^0.6.4","pg":"^8.23.1"}}

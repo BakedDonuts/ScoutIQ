@@ -1,0 +1,82 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScoutIQ | Player explorer</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap flex">
+<b class="logo"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#bcfa70" d="M8 2H31L26 10H12L10 13H27L17 30H0L5 22H14L16 19H0Z"/></svg>Scout<span>IQ</span></b>
+<nav><button id="all" class="active">Explorer</button><button id="saved">Shortlist <b id="total"></b></button></nav>
+<div class="season" id="context"></div>
+</div></header>
+<main class="wrap">
+<div class="flex title"><h1>Player explorer</h1><div class="filters">
+<button id="buildXI">Squad builder</button><button id="bargains">Value finder</button><select id="league" aria-label="League"><option>Premier League</option><option>La Liga</option><option>Serie A</option><option>Bundesliga</option><option>Ligue 1</option><option value="FPL">Premier League · FPL</option></select>
+<select id="year" aria-label="Season"><option value="2025">2024–25</option><option value="2024">2023–24</option><option value="2023">2022–23</option></select></div></div>
+<div class="grid">
+<section class="directory">
+<div class="tools"><input type="search" id="query" placeholder="Search players…" aria-label="Search players"><select id="role" aria-label="Position"><option value="">All positions</option><option value="FWD">Forwards</option><option value="MID">Midfielders</option><option value="DEF">Defenders</option><option value="GK">Goalkeepers</option></select></div>
+<div class="flex sort"><small id="count"></small><label>Sort by <select id="sort"><option id="primary">FPL points</option><option>Goals / 90</option><option>Assists / 90</option><option>Minutes</option></select></label></div>
+<div class="row head"><span>Player</span><span>Pos</span><span>Min</span><span>G/90</span><span>A/90</span><span id="unit">G+A</span></div>
+<div id="list"></div>
+</section>
+<section id="report">
+<div class="hero"><div class="flex"><small id="minutes"></small><button id="star"></button></div>
+<h2 id="profile"></h2><div id="summary"></div><button id="open">Full player profile　↗</button> <button id="discover">Find similar players →</button></div>
+<div class="body">
+<div id="quote"></div><h3>Player comparison</h3>
+<select id="compare" aria-label="Comparison player sorted by similarity"></select>
+<div id="legend"></div><div id="chart"></div>
+<div class="flex"><h3>Per 90 minutes</h3><small>Season average</small></div>
+<div id="stats"></div>
+</div></section>
+</div>
+<footer>Radar values show the percentage of same-position peers beaten per metric. Similarity equals 100 minus the root mean square gap between these percentages. Attacking metrics give limited insight into defending and goalkeeping. Each comparison uses one league and season, with at least 900 minutes per club. G+A means goals plus assists. xG and xAG are expected goals and expected assisted goals. PrgC and PrgP are progressive carries and passes. The separate FPL archive uses fantasy positions, assists and points.
+<a href="https://github.com/vaastav/Fantasy-Premier-League/tree/master/data/2023-24">FPL archive</a> · <a href="https://github.com/JaseZiv/worldfootballR_data/releases/tag/fb_big5_advanced_season_stats">FBref via worldfootballR</a></footer>
+</main>
+<dialog id="detail" aria-labelledby="name"><form method="dialog"><button aria-label="Close profile">×</button></form><div id="bio"></div></dialog>
+<dialog id="squad" aria-labelledby="squadTitle">
+<form method="dialog"><button aria-label="Close squad builder">×</button></form>
+<small id="squadSeason"></small><h2 id="squadTitle">Squad builder</h2>
+<div class="squadTools">
+<label>Formation <select id="shape"><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>3-4-3</option><option>5-3-2</option><option>4-2-3-1</option></select></label>
+<label>Budget (€m) <input id="cap" type="number" min="0" step="0.001" max="100000" required></label>
+<button id="resetXI">Clear XI</button>
+</div>
+<div id="balance" aria-live="polite"></div>
+<div class="board">
+<div id="field" aria-label="Starting eleven"></div>
+<div class="recruit">
+<div class="flex"><b id="slotName"></b><button id="drop">Remove</button></div>
+<input type="search" id="findPlayer" aria-label="Player or club" placeholder="Search player or club">
+<div class="flex"><label><input type="checkbox" id="savedOnly"> Shortlist only</label>
+<select id="orderXI" aria-label="Player order"><option>Most valuable</option><option>Lowest price</option><option>Most minutes</option></select></div>
+<div id="pickList"></div>
+</div></div>
+<p>Choose a position on the pitch, then a player to fill or replace it. Only players with historical valuations are included. Prices are estimates. Your XI saves locally for this season.</p>
+</dialog><dialog id="marketDialog" aria-labelledby="dealTitle">
+<form method="dialog"><button aria-label="Close value finder">×</button></form>
+<small id="dealCount"></small><h2 id="dealTitle">Value finder</h2>
+<p>Ranked by percentage below the median valuation of seven similar players in the same league, season and position, within three years of age. Select a player to inspect the peers.</p>
+<div class="choices">
+<select id="marketRole" aria-label="Position"><option value="">All outfield</option><option>FWD</option><option>MID</option><option>DEF</option></select>
+<select id="budget" aria-label="Maximum market value"><option value="">Any valuation</option><option value="5">Up to €5m</option><option value="10">Up to €10m</option><option value="25">Up to €25m</option><option value="50">Up to €50m</option></select>
+</div>
+<details><summary>Coverage and limitations</summary><p>Latest positive January–June estimate in the season’s final year, matched by name and birth year. Unmatched players and goalkeepers are excluded. The style model uses attacking and progression stats, so defender comparisons are limited. Contracts, injuries and wages are missing. These estimates are not transfer fees. <a href="https://github.com/dcaribou/transfermarkt-datasets">Transfermarkt dataset</a></p></details>
+<div id="deals"></div></dialog><dialog id="discovery" aria-labelledby="reference">
+<form method="dialog"><button aria-label="Close recommendations">×</button></form>
+<small>Style recommendations</small>
+<h2 id="reference"></h2><div id="origin"></div>
+<div class="choices"><label>Search season <select id="targetYear"><option value="2025">2024–25</option><option value="2024">2023–24</option><option value="2023">2022–23</option></select></label>
+<label><input id="abroad" type="checkbox" checked> Other leagues only</label></div>
+<div id="suggestions"></div>
+<details><summary>How the ranking works</summary>
+<p>We rank players in the same position using six per-90 stats. A model trained on 2022–23 and 2023–24 gives more weight to stats that stay consistent for the same player and differ across players. It excludes the selected player and uses the longest eligible club stint for each candidate.</p>
+<p>In a separate test with self-matches enabled, the model retrieved the same player’s 2024–25 profile in the top ten for 228 of 873 returning players, versus 205 with equal weights. This measures statistical continuity. Team tactics and league strength are unadjusted, and defensive actions are missing.</p></details>
+</dialog><script>const saves=localStorage</script><script src="data.js"></script><script src="europe.js"></script><script src="model.js"></script><script src="recommend.js"></script><script src="values.js"></script><script src="market.js"></script><script src="app.js"></script><script src="formation.js"></script><script src="squad.js"></script>
+</html>
+
+
+
+
+

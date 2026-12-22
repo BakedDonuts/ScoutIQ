@@ -1,0 +1,8 @@
+big5.rds
+*.csv.gz
+node_modules/
+.scout-db/
+.env
+dist/
+.env.*
+*.log
