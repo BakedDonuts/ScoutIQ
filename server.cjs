@@ -4,7 +4,7 @@ const path=require('node:path')
 const {openDatabase,catalog}=require('./database.cjs')
 const {roles}=require('./roles.js')
 const {formation,canPlay}=require('./formation.js')
-const assets=new Set(['style.css','roles.js','client.js','model.js','recommend.js','market.js','app.js','formation.js','squad.js'])
+const assets=new Set(['style.css','roles.js','client.js','details.js','analysis.js','model.js','recommend.js','market.js','app.js','formation.js','squad.js'])
 function valid(key,value,data){
  if(typeof key!=='string')return false
  const rows=key==='scoutiq23'?data.fantasy:key.startsWith('scoutiq:')&&data.archive[key.slice(8)]

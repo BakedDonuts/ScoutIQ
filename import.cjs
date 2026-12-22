@@ -1,19 +1,5 @@
 ﻿const fs=require('node:fs')
-const b=fs.readFileSync('big5.rds')
-let offset=14
-function int(){offset+=4;return b.readInt32BE(offset-4)}
-function vector(){
- const type=int()&255,n=int()
- return Array.from({length:n},()=>{
-  if(type===13)return int()
-  if(type===14){offset+=8;return b.readDoubleBE(offset-8)}
-  if(type!==16||(int()&255)!==9)throw Error(type+' at '+offset)
-  const len=int()
-  return len<0?null:b.toString('utf8',offset,offset+=len)
- })
-}
-if(int()!==787||int()!==38)throw Error('Unexpected R data frame')
-const cols=Array.from({length:38},vector)
+const cols=require('./read-frame.cjs')('big5.rds',38)
 const archive={}
 cols[0].forEach((year,i)=>{
  if(year<2023||year>2025||cols[10][i]<900)return
@@ -28,6 +14,7 @@ for(const [key,rows] of Object.entries(archive)){
  console.log(key,rows.length,rows[0].slice(0,4))
 }
 fs.writeFileSync('europe.js','const archive='+JSON.stringify(archive))
+
 
 
 

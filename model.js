@@ -12,6 +12,11 @@ function prepare(rows, fields=metrics){
   return pool
 }
 function similarity(a,b){
+  if(a.axes){
+   const keys=a.axes.filter(k=>Number.isFinite(a.percent[k])&&Number.isFinite(b.percent[k]))
+   if(keys.length<4)return -1
+   return 100-Math.sqrt(keys.reduce((s,k)=>s+(a.percent[k]-b.percent[k])**2,0)/keys.length)
+  }
   return 100-Math.sqrt(a.rank.reduce((s,v,i)=>s+(v-b.rank[i])**2,0)/metrics.length)
 }
 function matches(pool,a){

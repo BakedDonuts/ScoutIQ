@@ -30,7 +30,7 @@
    }
   }
   Object.assign(window,catalog,{saves})
-  for(const file of ['roles','formation','model','recommend','market','app','squad']){
+  for(const file of ['roles','formation','details','analysis','model','recommend','market','app','squad']){
    await new Promise((resolve,reject)=>{
     const script=document.createElement('script')
     script.src=file+'.js'

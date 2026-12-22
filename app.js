@@ -24,10 +24,10 @@ function loadSeason(){
   p.role=specific||p.pos
  }
  scoreLabel=fpl?'FPL points':'Goals + assists'
- $('unit').textContent=fpl?'Pts':'G+A'
- $('primary').textContent=scoreLabel
+ if(!fpl)attachStats(pool,key)
+ $('view').hidden=fpl
  $('query').placeholder=fpl?'Search players…':'Player, club or country code…'
- $('sort').selectedIndex=0
+ setColumns('attack')
  current=pool[0]
  setView(false)
  report(current)
@@ -46,7 +46,7 @@ let current, only=false
 
 const clean=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 function render(){
- const key=[p=>p.points,p=>p.rates[0],p=>p.rates[1],p=>p.min][$('sort').selectedIndex]
+ const key=p=>directoryValue(p,$('sort').selectedIndex)??-1
  const rows=pool.filter(p=>(!only||stars.has(p.id))&&(!$('role').value||p.pos===$('role').value||p.role===$('role').value)&&clean([p.name,players[p.id].club,players[p.id].nation].join(" ")).includes(clean($('query').value.trim()))).sort((a,b)=>key(b)-key(a))
  $('count').textContent=rows.length+' PLAYERS'
  $('total').textContent=stars.size
@@ -57,7 +57,7 @@ function render(){
   return `<button class="row ${p===current?'active':''}" data-id="${p.id}">
    <b><i aria-hidden="true">${initials}</i><span>${p.name}${stars.has(p.id)?' ★':''}<sub>${players[p.id].club||""}</sub></span></b>
    <em title="${roleNames[p.role]}" class="${p.pos}">${p.role}</em><span>${p.min}</span>
-   <span>${p.rates[0].toFixed(2)}</span><span>${p.rates[1].toFixed(2)}</span><strong>${p.points}</strong></button>`
+   ${cells(p)}</button>`
  }).join('')||'<p style="padding:16px">No players found. Change filters or save players to your shortlist.</p>'
 }
 function report(p){
@@ -68,7 +68,7 @@ function report(p){
  $('profile').textContent=p.name
  $('star').textContent=stars.has(p.id)?'★ Saved':'☆ Save'
  $('minutes').textContent=roleNames[p.role]+' ('+p.role+') • '+p.min+' min'+(row.club?' · '+row.club:'')
- $('summary').innerHTML=[scoreLabel,'Goals','Assists',row.club?'Games':'Clean sheets'].map((label,i)=>
+ $('summary').innerHTML=p.axes?roleSummary(p):[scoreLabel,'Goals','Assists',row.club?'Games':'Clean sheets'].map((label,i)=>
   `<div><b>${[p.points,row.goals_scored,row.assists,row.games??row.clean_sheets][i]}</b>${label}</div>`).join('')
  $('compare').innerHTML=matches(pool,p).map(q=>'<option value="'+q.id+'">'+q.name+' ('+q.role+') · '+similarity(p,q).toFixed(1)+'% match</option>').join('')
  draw()
@@ -88,11 +88,11 @@ function profile(p){
  const r=players[p.id]
  $('bio').innerHTML=`<small>${context}</small>
  <h2 id="name">${p.name}</h2>
- <b>${roleNames[p.role]} (${p.role}) · #${rank} of ${peers.length} ${p.pos} by ${scoreLabel}</b>
+ <b>${roleNames[p.role]} (${p.role}) · ${p.axes?p.pos+" comparison group":"#"+rank+" of "+peers.length+" by "+scoreLabel}</b>
  <p>${info(r)}</p><p>${p.min} minutes · ${r.yellow_cards} yellow cards · ${r.red_cards} red cards</p>
- ${valuation(market[p.id])}<h3>Position percentiles</h3>
- <p>Share of other ${positions[p.pos].toLowerCase()}s with a lower rate per 90 minutes.</p>
- ${labels.map((label,i)=>`<div class="flex">${label}<b>${p.rank[i].toFixed(1)}%</b></div><meter aria-label="${label}" max="100" value="${p.rank[i]}"></meter>`).join('')}
+ ${valuation(market[p.id])}${p.axes?'<h3>Season breakdown</h3>'+statsTable(p):''}<h3>Position percentiles</h3>
+ <p>Share of other ${positions[p.pos].toLowerCase()}s behind this player on each available rate or percentage.</p>
+ ${p.axes?percentileRows(p):labels.map((label,i)=>`<div class="flex">${label}<b>${p.rank[i].toFixed(1)}%</b></div><meter aria-label="${label}" max="100" value="${p.rank[i]}"></meter>`).join('')}
  <h3>Closest profiles</h3>
  ${matches(pool,p).slice(0,3).map(q=>`<button class="peer" data-id="${q.id}">${q.name} (${q.role})<b>${similarity(p,q).toFixed(1)}%　→</b></button>`).join('')}`
  $('detail').scrollTop=0
@@ -104,13 +104,16 @@ $('bio').onclick=e=>{
 }
 function draw(){const b=pool[+$('compare').value],a=current
  $("legend").innerHTML="<span>● "+a.name+"</span><span>● "+b.name+"</span>"
+ const radar=a.axes?a.axes.map(k=>axisText[k]||statNames[k]):labels
+ const coords=p=>a.axes?a.axes.map(k=>p.percent[k]):p.rank
+ const complete=[...coords(a),...coords(b)].every(Number.isFinite)
  const xy=(r,i)=>[200+r*Math.sin(i*Math.PI/3),136-r*Math.cos(i*Math.PI/3)]
  const polygon=(values,color)=>'<polygon points="'+values.map(xy).join(' ')+'" fill="'+color+'" fill-opacity=".13" stroke="'+color+'" stroke-width="2"/>'
- $('chart').innerHTML='<svg viewBox="0 0 400 270" role="img" aria-label="Position percentile comparison">'+[25,50,75,100].map(r=>polygon(labels.map(()=>r),'#cbded6')).join('')+polygon(b.rank,'#525fc1')+polygon(a.rank,'#00785d')+labels.map((l,i)=>{
+ $('chart').innerHTML=!complete?'<p>Radar unavailable for incomplete records. Compare available stats below.</p>':'<svg viewBox="0 0 400 270" role="img" aria-label="Position percentile comparison">'+[25,50,75,100].map(r=>polygon(labels.map(()=>r),'#cbded6')).join('')+polygon(coords(b),'#525fc1')+polygon(coords(a),'#00785d')+radar.map((l,i)=>{
  const [x,y]=xy(124,i)
  return '<text text-anchor="middle" fill="#354e47" x="'+x+'" y="'+(y+5)+'">'+l+'</text>'
  }).join('')+'</svg>'
- $('stats').innerHTML=labels.map((l,i)=>'<article><em>'+a.rates[i].toFixed(2)+'</em>'+l+'<strong>'+b.rates[i].toFixed(2)+'</strong></article>').join('')
+ $('stats').innerHTML=a.axes?statsTable(a,b):labels.map((l,i)=>'<article><em>'+a.rates[i].toFixed(2)+'</em>'+l+'<strong>'+b.rates[i].toFixed(2)+'</strong></article>').join('')
 }
 $('list').onclick=e=>{
  const row=e.target.closest('button')
@@ -121,13 +124,22 @@ $('list').onclick=e=>{
 function setView(saved){
  only=saved
  $('query').value=$('role').value=''
+ setColumns('attack')
  $('list').scrollTop=0
  render()
 }
 $('all').onclick=()=>setView(false)
 $('saved').onclick=()=>setView(true)
 $('compare').onchange=draw
-for(const id of ['query','role','sort']) $(id).oninput=()=>{$('list').scrollTop=0;render()}
+$('view').onchange=()=>{setColumns($('view').value);render()}
+$('role').onchange=()=>{
+ const code=$('role').value
+ const group=primaryGroup[code]||code
+ setColumns($('view').hidden?'attack':({DEF:'defense',MID:'passing',GK:'keeping'}[group]||'attack'))
+ $('list').scrollTop=0
+ render()
+}
+for(const id of ['query','sort']) $(id).oninput=()=>{$('list').scrollTop=0;render()}
 $('league').onchange=$('year').onchange=loadSeason
 loadSeason()
 
@@ -168,6 +180,7 @@ $('suggestions').onclick=e=>{
  report(pool[player.id])
  $('open').click()
 }
+
 
 
 

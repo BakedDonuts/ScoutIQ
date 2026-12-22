@@ -16,8 +16,8 @@
 <div class="grid">
 <section class="directory">
 <div class="tools"><input type="search" id="query" placeholder="Search players…" aria-label="Search players"><select id="role" aria-label="Position"><option value="">All positions</option><option value="FWD">Forwards</option><option value="MID">Midfielders</option><option value="DEF">Defenders</option><option value="GK">Goalkeepers</option></select></div>
-<div class="flex sort"><small id="count"></small><label>Sort by <select id="sort"><option id="primary">FPL points</option><option>Goals / 90</option><option>Assists / 90</option><option>Minutes</option></select></label></div>
-<div class="row head"><span>Player</span><span>Pos</span><span>Min</span><span>G/90</span><span>A/90</span><span id="unit">G+A</span></div>
+<div class="flex sort"><small id="count"></small><select id="view" aria-label="Statistics"><option value="attack">Attack</option><option value="passing">Passing</option><option value="defense">Defense</option><option value="keeping">Goalkeeping</option></select><label>Sort by <select id="sort"></select></label></div>
+<div id="viewNote"></div><div id="headings" class="row head"></div>
 <div id="list"></div>
 </section>
 <section id="report">
@@ -31,8 +31,8 @@
 <div id="stats"></div>
 </div></section>
 </div>
-<footer>Primary positions come from a Transfermarkt snapshot and may differ from the role played in a given season. Broad labels remain where a specific position is unavailable. Rankings use the original position groups. Radar values show the percentage of same-position peers beaten per metric. Similarity equals 100 minus the root mean square gap between these percentages. Attacking metrics give limited insight into defending and goalkeeping. Each comparison uses one league and season, with at least 900 minutes per club. G+A means goals plus assists. xG and xAG are expected goals and expected assisted goals. PrgC and PrgP are progressive carries and passes. The separate FPL archive uses fantasy positions, assists and points.
-<a href="https://github.com/vaastav/Fantasy-Premier-League/tree/master/data/2023-24">FPL archive</a> · <a href="https://github.com/JaseZiv/worldfootballR_data/releases/tag/fb_big5_advanced_season_stats">FBref via worldfootballR</a></footer>
+<footer>Primary positions come from a Transfermarkt snapshot and may differ from the role played in a given season. Broad labels remain where a specific position is unavailable. Rankings use the original position groups. Radar values show the percentage of same-position peers beaten per metric. Similarity equals 100 minus the root mean square gap between these percentages. The radar uses the selected player?s role. Lower goals conceded ranks higher. The cross-league model still uses attacking and progression data. Each comparison uses one league and season, with at least 900 minutes per club. G+A means goals plus assists. xG and xAG are expected goals and expected assisted goals. PrgC and PrgP are progressive carries and passes. The separate FPL archive uses fantasy positions, assists and points.
+<a href="https://github.com/vaastav/Fantasy-Premier-League/tree/master/data/2023-24">FPL archive</a> · <a href="https://github.com/JaseZiv/worldfootballR_data/releases/tag/fb_big5_advanced_season_stats">FBref via worldfootballR</a> ? <a href="https://github.com/Math15681/Ballon-d-Or-Predictor-2024-2025-/blob/HEAD/players_data-2024_2025.csv">2024?25 defensive data</a></footer>
 </main>
 <dialog id="detail" aria-labelledby="name"><form method="dialog"><button aria-label="Close profile">×</button></form><div id="bio"></div></dialog>
 <dialog id="squad" aria-labelledby="squadTitle">
@@ -73,7 +73,7 @@
 <details><summary>How the ranking works</summary>
 <p>We rank players in the same position using six per-90 stats. A model trained on 2022–23 and 2023–24 gives more weight to stats that stay consistent for the same player and differ across players. It excludes the selected player and uses the longest eligible club stint for each candidate.</p>
 <p>In a separate test with self-matches enabled, the model retrieved the same player’s 2024–25 profile in the top ten for 228 of 873 returning players, versus 205 with equal weights. This measures statistical continuity. Team tactics and league strength are unadjusted, and defensive actions are missing.</p></details>
-</dialog><script>const saves=localStorage</script><script src="data.js"></script><script src="europe.js"></script><script src="roles.js"></script><script src="formation.js"></script><script src="model.js"></script><script src="recommend.js"></script><script src="values.js"></script><script src="market.js"></script><script src="app.js"></script><script src="squad.js"></script>
+</dialog><script>const saves=localStorage</script><script src="data.js"></script><script src="europe.js"></script><script src="roles.js"></script><script src="formation.js"></script><script src="details.js"></script><script src="analysis.js"></script><script src="model.js"></script><script src="recommend.js"></script><script src="values.js"></script><script src="market.js"></script><script src="app.js"></script><script src="squad.js"></script>
 </html>
 
 

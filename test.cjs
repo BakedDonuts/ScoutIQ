@@ -5,7 +5,7 @@ const nodes={}
 const document={getElementById(id){return nodes[id]??={value:'',showModal(){},close(){},click(){this.onclick()},selectedIndex:0,classList:{toggle(){}}}}}
 document.getElementById('league').value='FPL'
 const localStorage={getItem(){},setItem(){}}
-vm.runInNewContext(['data.js','europe.js','roles.js','formation.js','model.js','recommend.js','values.js','market.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+vm.runInNewContext(['data.js','europe.js','roles.js','formation.js','details.js','analysis.js','model.js','recommend.js','values.js','market.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 assert.equal(pool.length,339);assert(nodes.discover.hidden)
 profile(pool[0])
 assert.equal((nodes.bio.innerHTML.match(/<meter/g)||[]).length,6)
@@ -29,6 +29,31 @@ for(const key of Object.keys(archive)){
  $('league').value=key.slice(0,-5)
  $('year').value=key.slice(-4)
  loadSeason()
+ for(const p of pool){
+  assert(p.axes.every(k=>Number.isFinite(p.percent[k])),p.name)
+  assert(p.totals.cmp<=p.totals.att)
+  assert(p.totals.pct<=100)
+  if(p.limited)assert.equal(statText(p,'actions'),'—')
+ }
+ for(const role of ['MID','DEF','GK','FWD']){
+  nodes.role.value=role
+  nodes.role.onchange()
+  const p=pool.find(q=>q.pos===role)
+  nodes.compare.value=matches(pool,p)[0].id
+  report(p)
+  assert(nodes.stats.innerHTML.includes('Pass completion'))
+  assert(!nodes.stats.innerHTML.includes('NaN'))
+ }
+ nodes.role.value=''
+ nodes.role.onchange()
+ if(key==='Premier League 2025'){
+  const rice=pool.find(p=>p.name==='Declan Rice')
+  assert.equal(statText(rice,'pct'),'83.4%')
+  assert.equal(statText(rice,'cmp',true),'1376')
+  assert.equal(pool.find(p=>p.name==='Virgil van Dijk').totals.actions,311)
+ }
+ nodes.compare.value=''
+ report(pool[0])
  assert(pool.every(p=>roleNames[p.role]))
  assert(pool.length>250 && !stars.size)
  assert(pool.every(p=>p.rank.every(Number.isFinite)))
@@ -64,6 +89,7 @@ assert(nodes.discover.hidden)
 }
 `,{assert,document,saves:localStorage,nodes})
 console.log('ScoutIQ checks passed')
+
 
 
 

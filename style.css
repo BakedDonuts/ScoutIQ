@@ -172,3 +172,17 @@ summary{font-weight:bold;cursor:pointer}
  #field button{grid-template-columns:1fr}
  #field b{display:none}
 }
+#viewNote:not(:empty){padding:0 12px 10px;color:#526760;font-size:12px}
+.sort{gap:5px;flex-wrap:wrap}
+.sort select{max-width:155px}
+#summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start;overflow-wrap:anywhere}
+.breakdown{border-top:1px solid var(--line);padding:12px 0}
+.breakdown summary{color:var(--green)}
+#stats article,#bio>article,#bio .breakdown article{gap:6px;text-align:center;font-size:13px}
+#chart text{font-size:13px}
+.row{grid-template-columns:minmax(0,1fr) 42px 48px 50px 54px 44px}
+@media(max-width:480px){
+ .row{grid-template-columns:minmax(0,1fr) 36px 40px 46px 34px}
+ #summary{grid-template-columns:repeat(2,1fr)}
+ .sort select{max-width:112px}
+}
