@@ -16,7 +16,7 @@ function valueReports(key){
  })
 }
 function leads(reports,role,budget){
- return reports.filter(p=>p.gap>0&&(!role||p.pos===role)&&(!budget||p.price<=+budget*1e6))
+ return reports.filter(p=>p.gap>0&&(!role||(p.pos===role||p.role===role))&&(!budget||p.price<=+budget*1e6))
   .sort((a,b)=>b.gap-a.gap||b.median-a.median)
 }
 function quoteLine(p){
@@ -35,7 +35,7 @@ let market=[]
 function renderDeals(){
  const list=leads(market,$('marketRole').value,$('budget').value)
  $('dealCount').textContent=context+' · '+list.length+' candidates'
- $('deals').innerHTML=list.map(p=>`<button data-pick="${p.id}"><span><b>${p.name}</b><sub>${p.club} · ${p.pos} · Age ${p.age}</sub></span>
+ $('deals').innerHTML=list.map(p=>`<button data-pick="${p.id}"><span><b>${p.name}</b><sub>${p.club} · ${p.role} · Age ${p.age}</sub></span>
  <span>${money(p.price)}<sub>vs ${money(p.median)}</sub></span><strong>${(100*p.gap).toFixed(1)}% below</strong></button>`).join('')||'<p>No candidates match. Try a higher budget or another position.</p>'
 }
 $('bargains').onclick=()=>{

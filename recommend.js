@@ -2,7 +2,7 @@
 const featureNames=['Goals','Assists','xG','xAG','Progressive carries','Progressive passes']
 const records=Object.entries(archive).flatMap(([key,rows])=>rows.map((row,id)=>({
  key,id,league:key.slice(0,-5),year:+key.slice(-4),uid:row[15],
- name:row[0],club:row[1],age:row[3],pos:row[4],
+ name:row[0],club:row[1],age:row[3],pos:row[4],role:roleData.roles[row[15]]||row[4],
  rates:[7,8,11,12,13,14].map(i=>90*row[i]/row[6])
 })))
 function gaps(a,b){

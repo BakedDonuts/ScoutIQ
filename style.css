@@ -136,8 +136,8 @@ summary{font-weight:bold;cursor:pointer}
  #field span{display:none}
 }
 @container (max-height:205px){
- #field i{display:none}
- #field button{padding:2px}
+ #field i{display:block;width:25px;font-size:9px}
+ #field button{padding:1px;grid-template-columns:25px minmax(0,1fr)}
 }
 @media(max-height:720px),(max-width:760px){
  #squad{padding:9px}
@@ -165,3 +165,10 @@ summary{font-weight:bold;cursor:pointer}
  .recruit{gap:3px}
 }
 #sync{font-size:12px;color:#32634f;margin-bottom:8px}
+
+#role{width:min(45%,195px)}
+#marketRole{max-width:100%}
+@container (max-width:350px) and (max-height:205px){
+ #field button{grid-template-columns:1fr}
+ #field b{display:none}
+}

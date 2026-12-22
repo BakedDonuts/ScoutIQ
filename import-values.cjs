@@ -8,9 +8,13 @@ function lines(file){
 function key(name,born){
  return name.normalize('NFD').toLowerCase().replace(/\p{M}|[\s.'’-]/gu,'')+':'+born
 }
-const people=new Map()
+const codes={'Centre-Forward':'ST','Second Striker':'SS','Left Winger':'LW','Right Winger':'RW',
+ 'Attacking Midfield':'CAM','Central Midfield':'CM','Defensive Midfield':'CDM',
+ 'Left Midfield':'LM','Right Midfield':'RM','Left-Back':'LB','Right-Back':'RB','Centre-Back':'CB',Goalkeeper:'GK'}
+const roles={},byId={},people=new Map()
 for(const line of lines('players')){
  const cells=line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>x.slice(1,-1))
+ byId[cells[0]]=codes[cells[11]]
  const k=key(cells[3],cells[10].slice(0,4))
  people.set(k,people.has(k)?null:cells[0])
 }
@@ -27,6 +31,7 @@ for(const [group,rows] of Object.entries(archive)){
  const year=group.slice(-4)
  for(const row of rows){
   const id=people.get(key(row[0],row[16]))
+  if(id&&byId[id])roles[row[15]]=byId[id]
   const quote=prices[id+':'+year]
   if(!quote)continue
   if(owners.has(id)&&owners.get(id)!==row[15])throw Error('Ambiguous identity '+row[0])
@@ -36,3 +41,13 @@ for(const [group,rows] of Object.entries(archive)){
 }
 console.log(Object.keys(values).length)
 fs.writeFileSync('values.js','const values='+JSON.stringify(values))
+
+const fantasy=vm.runInNewContext(fs.readFileSync('data.js','utf8')+';fantasy')
+const names=new Map()
+for(const row of archive['Premier League 2024']){
+ const k=key(row[0],'')
+ names.set(k,names.has(k)?null:roles[row[15]])
+}
+const fplRoles=fantasy.map(p=>names.get(key(p.first_name+' '+p.second_name,''))||null)
+fs.writeFileSync('roles.js','const roleData='+JSON.stringify({roles,fplRoles})+';\nif(typeof module!=="undefined")module.exports=roleData\n')
+console.log(Object.keys(roles).length,fplRoles.filter(Boolean).length)

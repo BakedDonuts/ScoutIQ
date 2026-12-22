@@ -1,7 +1,7 @@
 ﻿const fs=require('node:fs')
 const vm=require('node:vm')
 const assert=require('node:assert/strict')
-vm.runInNewContext(['europe.js','recommend.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+vm.runInNewContext(['europe.js','roles.js','recommend.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 let n=0,hits=0,baseline=0
 for(const [pos,{weights,positives}] of Object.entries(models)){
  assert(positives>0&&weights.every(Number.isFinite))

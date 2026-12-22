@@ -87,8 +87,14 @@ The finder orders positive gaps by 1 − valuation / median. It uses the seven c
 
 Select a season and open **Squad builder**. Choose one of six formations, set a budget in millions of euros (default €500m), and select a pitch slot. Search by player or club, or filter to saved players across the five European leagues. The separate FPL shortlist is excluded because it uses different identifiers. Only historical market estimates count toward the cap. Wages, fees and actual availability are outside this tool.
 
-The picker filters by broad position, remaining funds and unique player identity. Replacing a player releases their valuation first. The 4-2-3-1 uses two midfield lines since the source has no specialist role labels. Formation changes preserve matching slots and ask before dropping players. One XI and budget are stored per season in browser local storage. Clear XI keeps the budget and formation.
+The picker filters by broad position, remaining funds and unique player identity. Replacing a player releases their valuation first. The 4-2-3-1 uses LW, CAM and RW behind a striker with two CDMs. Formation changes keep as many players as possible, prioritize natural roles and ask before dropping players. One XI and budget are stored per season in browser local storage. Clear XI keeps the budget and formation.
 
 Run `node squad-test.cjs` for formation, budget, replacement, persistence and duplicate checks.
 
 
+
+## Tactical roles
+
+The explorer and value finder filter by broad statistical groups or primary positions. Run `node import-values.cjs` to regenerate roles.js alongside valuations from the same Transfermarkt player snapshot. It maps sub_position by unique normalized name and birth year. Fantasy profiles use exact normalized full-name matches in the 2023–24 Premier League snapshot. A primary position describes the source snapshot, not a match-by-match history. Unmatched players keep their original group. Percentiles and model cohorts still use those original groups.
+
+The pitch shows the tactical role of each slot. Candidate lists prioritize the exact role, then related roles like left backs for left wing-back, then other eligible players from the original or primary position group. The selection header shows the player’s own role. Stable slot identifiers keep earlier squads readable.

@@ -2,8 +2,9 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const {openDatabase,catalog}=require('./database.cjs')
-const {formation}=require('./formation.js')
-const assets=new Set(['style.css','client.js','model.js','recommend.js','market.js','app.js','formation.js','squad.js'])
+const {roles}=require('./roles.js')
+const {formation,canPlay}=require('./formation.js')
+const assets=new Set(['style.css','roles.js','client.js','model.js','recommend.js','market.js','app.js','formation.js','squad.js'])
 function valid(key,value,data){
  if(typeof key!=='string')return false
  const rows=key==='scoutiq23'?data.fantasy:key.startsWith('scoutiq:')&&data.archive[key.slice(8)]
@@ -20,7 +21,7 @@ function valid(key,value,data){
   const [group,id]=ref.split('#')
   if(!group.endsWith(' '+key.slice(-4))||!/^\d+$/.test(id)||ref!==group+'#'+id)return false
   const row=data.archive[group]?.[id]
-  if(!row||!slot.startsWith(row[4])||seen.has(row[15]))return false
+  if(!row||!canPlay(shape,slot,row[4],roles[row[15]]||row[4])||seen.has(row[15]))return false
   const price=data.values[row[15]+':'+key.slice(-4)]?.[0]
   if(!price)return false
   seen.add(row[15])
@@ -76,7 +77,7 @@ async function createServer(location){
       AND strpos(lower(s.name||' '||s.club),lower($4))>0
       ORDER BY s.goals+s.assists DESC,s.competition,s.slot LIMIT 100`,
       [q.get('competition'),q.get('position'),q.get('uid'),q.get('q')||''])
-    return send(200,result.rows)
+    return send(200,result.rows.map(p=>({...p,role:roles[p.uid]||p.position})))
    }
    send(404,{error:'Not found'})
   }catch(e){console.error(e.message);send(500,{error:'Server error'})}

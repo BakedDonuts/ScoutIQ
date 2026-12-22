@@ -19,6 +19,10 @@ function loadSeason(){
  })
  labels=fpl?['Goals','Assists','Creativity','Threat','Influence','Bonus']:['Goals','Assists','xG','xAG','PrgC','PrgP']
  pool=prepare(players,fpl?metrics:['goals_scored','assists','xg','xag','carries','passes'])
+ for(const p of pool){
+  const specific=fpl?roleData.fplRoles[p.id]:roleData.roles[archive[key][p.id][15]]
+  p.role=specific||p.pos
+ }
  scoreLabel=fpl?'FPL points':'Goals + assists'
  $('unit').textContent=fpl?'Pts':'G+A'
  $('primary').textContent=scoreLabel
@@ -31,13 +35,19 @@ function loadSeason(){
 function info(row){
  return row.club?[row.club,row.nation,'Age '+row.age,row.games+' games'].join(' · '):''
 }
+const roleOptions=Object.entries(roleNames)
+ .filter(([code])=>!['GK','FWD','MID','DEF','LWB','RWB'].includes(code))
+ .map(([code,label])=>`<option value="${code}">${code} · ${label}</option>`).join('')
+for(const field of ['role','marketRole']){
+ $(field).innerHTML+='<optgroup label="Primary position">'+roleOptions+'</optgroup>'
+}
 const positions={MID:'Midfielder',FWD:'Forward',DEF:'Defender',GK:'Goalkeeper'}
 let current, only=false
 
 const clean=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 function render(){
  const key=[p=>p.points,p=>p.rates[0],p=>p.rates[1],p=>p.min][$('sort').selectedIndex]
- const rows=pool.filter(p=>(!only||stars.has(p.id))&&(!$('role').value||p.pos===$('role').value)&&clean([p.name,players[p.id].club,players[p.id].nation].join(" ")).includes(clean($('query').value.trim()))).sort((a,b)=>key(b)-key(a))
+ const rows=pool.filter(p=>(!only||stars.has(p.id))&&(!$('role').value||p.pos===$('role').value||p.role===$('role').value)&&clean([p.name,players[p.id].club,players[p.id].nation].join(" ")).includes(clean($('query').value.trim()))).sort((a,b)=>key(b)-key(a))
  $('count').textContent=rows.length+' PLAYERS'
  $('total').textContent=stars.size
  $('saved').classList.toggle('active',only)
@@ -46,7 +56,7 @@ function render(){
   const initials=players[p.id].first_name.charAt(0)+players[p.id].second_name.charAt(0)
   return `<button class="row ${p===current?'active':''}" data-id="${p.id}">
    <b><i aria-hidden="true">${initials}</i><span>${p.name}${stars.has(p.id)?' ★':''}<sub>${players[p.id].club||""}</sub></span></b>
-   <em class="${p.pos}">${p.pos}</em><span>${p.min}</span>
+   <em title="${roleNames[p.role]}" class="${p.pos}">${p.role}</em><span>${p.min}</span>
    <span>${p.rates[0].toFixed(2)}</span><span>${p.rates[1].toFixed(2)}</span><strong>${p.points}</strong></button>`
  }).join('')||'<p style="padding:16px">No players found. Change filters or save players to your shortlist.</p>'
 }
@@ -57,10 +67,10 @@ function report(p){
  const row=players[p.id]
  $('profile').textContent=p.name
  $('star').textContent=stars.has(p.id)?'★ Saved':'☆ Save'
- $('minutes').textContent=positions[p.pos]+' • '+p.min+' min'+(row.club?' · '+row.club:'')
+ $('minutes').textContent=roleNames[p.role]+' ('+p.role+') • '+p.min+' min'+(row.club?' · '+row.club:'')
  $('summary').innerHTML=[scoreLabel,'Goals','Assists',row.club?'Games':'Clean sheets'].map((label,i)=>
   `<div><b>${[p.points,row.goals_scored,row.assists,row.games??row.clean_sheets][i]}</b>${label}</div>`).join('')
- $('compare').innerHTML=matches(pool,p).map(q=>'<option value="'+q.id+'">'+q.name+' · '+similarity(p,q).toFixed(1)+'% match</option>').join('')
+ $('compare').innerHTML=matches(pool,p).map(q=>'<option value="'+q.id+'">'+q.name+' ('+q.role+') · '+similarity(p,q).toFixed(1)+'% match</option>').join('')
  draw()
  render()
 }
@@ -78,13 +88,13 @@ function profile(p){
  const r=players[p.id]
  $('bio').innerHTML=`<small>${context}</small>
  <h2 id="name">${p.name}</h2>
- <b>${positions[p.pos]} · #${rank} of ${peers.length} by ${scoreLabel}</b>
+ <b>${roleNames[p.role]} (${p.role}) · #${rank} of ${peers.length} ${p.pos} by ${scoreLabel}</b>
  <p>${info(r)}</p><p>${p.min} minutes · ${r.yellow_cards} yellow cards · ${r.red_cards} red cards</p>
  ${valuation(market[p.id])}<h3>Position percentiles</h3>
  <p>Share of other ${positions[p.pos].toLowerCase()}s with a lower rate per 90 minutes.</p>
  ${labels.map((label,i)=>`<div class="flex">${label}<b>${p.rank[i].toFixed(1)}%</b></div><meter aria-label="${label}" max="100" value="${p.rank[i]}"></meter>`).join('')}
  <h3>Closest profiles</h3>
- ${matches(pool,p).slice(0,3).map(q=>`<button class="peer" data-id="${q.id}">${q.name}<b>${similarity(p,q).toFixed(1)}%　→</b></button>`).join('')}`
+ ${matches(pool,p).slice(0,3).map(q=>`<button class="peer" data-id="${q.id}">${q.name} (${q.role})<b>${similarity(p,q).toFixed(1)}%　→</b></button>`).join('')}`
  $('detail').scrollTop=0
 }
 $('open').onclick=()=>{profile(current);$('detail').showModal()}
@@ -129,7 +139,7 @@ function showRecommendations(){
   const stats=featureNames.map((label,j)=>
    `<article><em>${sourcePlayer.rates[j].toFixed(2)}</em>${label}<strong>${b.rates[j].toFixed(2)}</strong></article>`).join('')
   return `<details class="candidate" ${i===0?'open':''}>
-   <summary>${i+1}. ${b.name}<sub>${b.club} · ${b.league} · Age ${b.age}</sub></summary>
+   <summary>${i+1}. ${b.name}<sub>${b.role} / ${b.club} · ${b.league} · Age ${b.age}</sub></summary>
    <div class="flex pair"><b>${sourcePlayer.name}</b><small>Per 90</small><strong>${b.name}</strong></div>
    ${stats}
    <button data-result="${i}">Open profile in ${b.league} →</button>
@@ -140,7 +150,7 @@ $('discover').onclick=()=>{
  const key=$('league').value+' '+$('year').value
  sourcePlayer=records.find(p=>p.key===key&&p.id===current.id)
  $('reference').textContent=sourcePlayer.name
- $('origin').textContent=[sourcePlayer.club,context,positions[current.pos]].join(' · ')
+ $('origin').textContent=[sourcePlayer.club,context,roleNames[current.role]].join(' · ')
  $('targetYear').value=$('year').value
  showRecommendations()
  $('discovery').showModal()
@@ -158,6 +168,7 @@ $('suggestions').onclick=e=>{
  report(pool[player.id])
  $('open').click()
 }
+
 
 
 

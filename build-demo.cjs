@@ -2,7 +2,7 @@
 const path=require('node:path')
 const assert=require('node:assert/strict')
 const dir=path.join(__dirname,'dist')
-const scripts=['data','europe','model','recommend','values','market','app','formation','squad'].map(name=>name+'.js')
+const scripts=['data','europe','roles','formation','model','recommend','values','market','app','squad'].map(name=>name+'.js')
 const allowed=['index.html','style.css',...scripts]
 const source=fs.readFileSync(path.join(__dirname,'index.html'),'utf8')
 assert.deepEqual([...source.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),scripts)

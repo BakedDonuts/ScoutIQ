@@ -5,7 +5,7 @@ const nodes={}
 const document={getElementById(id){return nodes[id]??={value:'',showModal(){},close(){},click(){this.onclick()},selectedIndex:0,classList:{toggle(){}}}}}
 document.getElementById('league').value='FPL'
 const localStorage={getItem(){},setItem(){}}
-vm.runInNewContext(['data.js','europe.js','model.js','recommend.js','values.js','market.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
+vm.runInNewContext(['data.js','europe.js','roles.js','formation.js','model.js','recommend.js','values.js','market.js','app.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 assert.equal(pool.length,339);assert(nodes.discover.hidden)
 profile(pool[0])
 assert.equal((nodes.bio.innerHTML.match(/<meter/g)||[]).length,6)
@@ -29,6 +29,7 @@ for(const key of Object.keys(archive)){
  $('league').value=key.slice(0,-5)
  $('year').value=key.slice(-4)
  loadSeason()
+ assert(pool.every(p=>roleNames[p.role]))
  assert(pool.length>250 && !stars.size)
  assert(pool.every(p=>p.rank.every(Number.isFinite)))
  assert.equal(current.points,players[0].goals_scored+players[0].assists)
@@ -63,6 +64,7 @@ assert(nodes.discover.hidden)
 }
 `,{assert,document,saves:localStorage,nodes})
 console.log('ScoutIQ checks passed')
+
 
 
 
